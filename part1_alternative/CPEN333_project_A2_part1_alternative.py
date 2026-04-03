@@ -1,5 +1,5 @@
-# Group#:
-# Student Names:
+# Group#: A2
+# Student Names: Hanlin Yu, Jiayi Chen
 
 # Alternative approach: this version replaces the Tkinter GUI with Pygame
 # while keeping the original multithreaded and queue-based structure.
@@ -14,7 +14,7 @@ import threading
 import queue        # the thread-safe queue from Python standard library
 import random
 import time
-import pygame
+import pygame # for the GUI instead of Tkinter
 
 
 class Gui():
@@ -285,18 +285,34 @@ class Game():
             rectangle coordinates as its value.
             To make playing the game easier, set the x and y to be THRESHOLD
             away from the walls.
+            Also add a check to make sure the new prey does not overlap with any snake segment that already exists.
         """
-        THRESHOLD = 15   # sets how close prey can be to borders
+        THRESHOLD = 15
         halfPrey = PREY_ICON_WIDTH // 2
+        halfSnake = SNAKE_ICON_WIDTH / 2
 
         while True:
             x = random.randint(THRESHOLD, WINDOW_WIDTH - THRESHOLD)
             y = random.randint(THRESHOLD, WINDOW_HEIGHT - THRESHOLD)
 
-            preyCoords = (x - halfPrey, y - halfPrey, x + halfPrey, y + halfPrey)
-            self.preyCoordinates = preyCoords
-            self.queue.put({"prey": preyCoords})
-            break
+            # check whether this prey overlaps with any snake segment
+            overlapWithSnake = False
+            for snakeX, snakeY in self.snakeCoordinates:
+                if (abs(snakeX - x) <= (halfSnake + halfPrey) and
+                    abs(snakeY - y) <= (halfSnake + halfPrey)):
+                    overlapWithSnake = True
+                    break
+            # if it does not overlap with any snake segment, we can place the prey here
+            if not overlapWithSnake:
+                preyCoords = (
+                    x - halfPrey,
+                    y - halfPrey,
+                    x + halfPrey,
+                    y + halfPrey
+                )
+                self.preyCoordinates = preyCoords
+                self.queue.put({"prey": preyCoords})
+                break
 
 
 if __name__ == "__main__":
