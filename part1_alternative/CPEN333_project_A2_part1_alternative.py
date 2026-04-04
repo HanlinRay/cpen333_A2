@@ -1,8 +1,7 @@
-# Group#: A2
-# Student Names: Hanlin Yu, Jiayi Chen
+# Group#:A2
+# Student Names:Hanlin Yu Jiayi Chen
 
-# Alternative approach: this version replaces the Tkinter GUI with Pygame
-# while keeping the original multithreaded and queue-based structure.
+# Alternative approach: this version replaces the Tkinter GUI with Pygam
 
 """
     This program implements a variety of the snake
@@ -14,7 +13,7 @@ import threading
 import queue        # the thread-safe queue from Python standard library
 import random
 import time
-import pygame # for the GUI instead of Tkinter
+import pygame
 
 
 class Gui():
@@ -27,19 +26,22 @@ class Gui():
             The initializer creates the Pygame window and stores the
             current game state that will be drawn on the screen.
         """
+        # Initialize pygame
         pygame.init()
+        # Initialize the pygame font
         pygame.font.init()
-
+        # Create main game window
         self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
-        pygame.display.set_caption("Snake Game - Pygame Alternative")
-
+        # Control refresh rate
         self.clock = pygame.time.Clock()
         self.scoreFont = pygame.font.SysFont("Helvetica", 22, bold=True)
         self.gameOverFont = pygame.font.SysFont("Helvetica", 32, bold=True)
 
-        # Current GUI state
+        # Store the current snake coordinates.
         self.snakeCoordinates: list[tuple[int, int]] = []
+        # Store the current prey rectangle coordinates
         self.preyCoordinates: tuple[int, int, int, int] = (0, 0, 0, 0)
+        # Store the score value
         self.score: int = 0
         self.gameOverFlag: bool = False
 
@@ -47,54 +49,34 @@ class Gui():
         """
             Draw the snake, prey, score, and game-over message.
         """
+        # Fill green color
         self.screen.fill(BACKGROUND_COLOUR)
 
-        # Draw prey
+        # Unpack prey coordinates
         x1, y1, x2, y2 = self.preyCoordinates
+        # Build a pygame rectangle.
         preyRect = pygame.Rect(x1, y1, x2 - x1, y2 - y1)
+        # Draw the prey as a filled rectangle
         pygame.draw.rect(self.screen, ICON_COLOUR, preyRect)
 
-        # Draw snake
+        # Draw the snake as a connected line.
         if len(self.snakeCoordinates) >= 2:
-            pygame.draw.lines(
-                self.screen,
-                ICON_COLOUR,
-                False,
-                self.snakeCoordinates,
-                SNAKE_ICON_WIDTH
-            )
+            pygame.draw.lines(self.screen,ICON_COLOUR,False,self.snakeCoordinates,SNAKE_ICON_WIDTH)
+        # Draw a circle
         elif len(self.snakeCoordinates) == 1:
-            pygame.draw.circle(
-                self.screen,
-                ICON_COLOUR,
-                self.snakeCoordinates[0],
-                SNAKE_ICON_WIDTH // 2
-            )
+            pygame.draw.circle(self.screen,ICON_COLOUR,self.snakeCoordinates[0],SNAKE_ICON_WIDTH // 2)
 
         # Draw score
-        scoreSurface = self.scoreFont.render(
-            f"Your Score: {self.score}", True, TEXT_COLOUR
-        )
+        scoreSurface = self.scoreFont.render(f"Your Score: {self.score}", True, TEXT_COLOUR)
         self.screen.blit(scoreSurface, (15, 10))
 
-        # Draw game over text
+        # Draw the game-over message.
         if self.gameOverFlag:
-            gameOverSurface = self.gameOverFont.render(
-                "Game Over!", True, TEXT_COLOUR
-            )
-            hintSurface = self.scoreFont.render(
-                "Close the window to exit.", True, TEXT_COLOUR
-            )
-
-            gameOverRect = gameOverSurface.get_rect(
-                center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 20)
-            )
-            hintRect = hintSurface.get_rect(
-                center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 + 20)
-            )
-
+            gameOverSurface = self.gameOverFont.render("Game Over!", True, TEXT_COLOUR)
+            # Center the game-over text roughly in the middle of the screen
+            gameOverRect = gameOverSurface.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 20))
+            # Draw the game-over text on the screen
             self.screen.blit(gameOverSurface, gameOverRect)
-            self.screen.blit(hintSurface, hintRect)
 
         pygame.display.flip()
 
@@ -103,6 +85,7 @@ class Gui():
             This method is used at the end to display a
             game over message.
         """
+        # Set the flag so the draw() method will show the game-over text.
         self.gameOverFlag = True
 
 
@@ -162,11 +145,11 @@ class Game():
         # initial direction of the snake
         self.direction: str = "Left"
         self.gameNotOver: bool = True
+        
         self.preyCoordinates: tuple[int, int, int, int] = (0, 0, 0, 0)
 
         self.createNewPrey()
         self.queue.put({"move": list(self.snakeCoordinates)})
-        self.queue.put({"score": self.score})
 
     def superloop(self) -> None:
         """
@@ -182,10 +165,12 @@ class Game():
             time.sleep(SPEED)
 
     def whenAnArrowKeyIsPressed(self, direction: str) -> None:
-        """
-            This method is called when one of the arrow directions
-            is pressed in the Pygame event loop.
-            It sets the movement direction based on the key.
+        """ 
+            This method is bound to the arrow keys
+            and is called when one of those is clicked.
+            It sets the movement direction based on 
+            the key that was pressed by the gamer.
+            Use as is.
         """
         currentDirection = self.direction
         # ignore invalid reverse direction
@@ -210,31 +195,29 @@ class Game():
             and position) should be correctly updated.
         """
         NewSnakeCoordinates = self.calculateNewCoordinates()
-
+        #determine if the prey has been captured before modifying the body
         headX, headY = NewSnakeCoordinates
-        preyX = (self.preyCoordinates[0] + self.preyCoordinates[2]) / 2
-        preyY = (self.preyCoordinates[1] + self.preyCoordinates[3]) / 2
-
-        preyCaptured = (
+        preyX: float = (self.preyCoordinates[0] + self.preyCoordinates[2]) / 2
+        preyY: float = (self.preyCoordinates[1] + self.preyCoordinates[3]) / 2
+        preyCaptured: bool = (
             abs(headX - preyX) < (SNAKE_ICON_WIDTH + PREY_ICON_WIDTH) / 2 and
-            abs(headY - preyY) < (SNAKE_ICON_WIDTH + PREY_ICON_WIDTH) / 2
-        )
-
-        # If the snake does not eat the prey, remove the tail first.
+            abs(headY - preyY) < (SNAKE_ICON_WIDTH + PREY_ICON_WIDTH) / 2)
+        #if not eating, remove the tail first so that moving into
+        #the old tail position is not wrongly treated as a self-hit
         if not preyCaptured:
             self.snakeCoordinates.pop(0)
-
+        #now check game over against the correct snake body state
         self.isGameOver(NewSnakeCoordinates)
         if not self.gameNotOver:
             return
-
+        #add the new head position
         self.snakeCoordinates.append(NewSnakeCoordinates)
-
+        #handle scoring and new prey creation when prey is captured
         if preyCaptured:
             self.score += 1
             self.queue.put({"score": self.score})
             self.createNewPrey()
-
+        #update the snake position on the GUI
         self.queue.put({"move": list(self.snakeCoordinates)})
 
     def calculateNewCoordinates(self) -> tuple[int, int]:
@@ -266,12 +249,12 @@ class Game():
             field and also adds a "game_over" task to the queue.
         """
         x, y = snakeCoordinates
-
+        #check wall collision
         hitWall = (x < 0 or x >= WINDOW_WIDTH or
                    y < 0 or y >= WINDOW_HEIGHT)
-
+        #check self-bite (body already reflects tail removal if applicable)
         bitSelf = snakeCoordinates in self.snakeCoordinates
-
+        
         if hitWall or bitSelf:
             self.gameNotOver = False
             self.queue.put({"game_over": True})
@@ -280,39 +263,39 @@ class Game():
         """
             This methods picks an x and a y randomly as the coordinate
             of the new prey and uses that to calculate the
-            coordinates based on PREY_ICON_WIDTH.
+            coordinates (x - 5, y - 5, x + 5, y + 5). [you need to replace 5 with a constant]
             It then adds a "prey" task to the queue with the calculated
-            rectangle coordinates as its value.
+            rectangle coordinates as its value. This is used by the
+            queue handler to represent the new prey.
             To make playing the game easier, set the x and y to be THRESHOLD
             away from the walls.
-            Also add a check to make sure the new prey does not overlap with any snake segment that already exists.
         """
-        THRESHOLD = 15
-        halfPrey = PREY_ICON_WIDTH // 2
-        halfSnake = SNAKE_ICON_WIDTH / 2
-
+        THRESHOLD: int = 15          #minimum distance from any wall
+        SCORE_TEXT_MARGIN: int = 80  #width of the score-text area to avoid
+        SCORE_TEXT_HEIGHT: int = 30  #height of the score-text area to avoid
+        halfPrey: int = PREY_ICON_WIDTH // 2
         while True:
-            x = random.randint(THRESHOLD, WINDOW_WIDTH - THRESHOLD)
-            y = random.randint(THRESHOLD, WINDOW_HEIGHT - THRESHOLD)
-
-            # check whether this prey overlaps with any snake segment
-            overlapWithSnake = False
-            for snakeX, snakeY in self.snakeCoordinates:
-                if (abs(snakeX - x) <= (halfSnake + halfPrey) and
-                    abs(snakeY - y) <= (halfSnake + halfPrey)):
-                    overlapWithSnake = True
+            #pick random coordinates within valid range
+            x: int = random.randint(THRESHOLD, WINDOW_WIDTH - THRESHOLD)
+            y: int = random.randint(THRESHOLD, WINDOW_HEIGHT - THRESHOLD)
+            #avoid placing prey on the score-text area (top-left corner)
+            if x < SCORE_TEXT_MARGIN and y < SCORE_TEXT_HEIGHT:
+                continue
+            #avoid placing prey on the snake body
+            onSnake: bool = False
+            for sx, sy in self.snakeCoordinates:
+                if (abs(x - sx) < SNAKE_ICON_WIDTH and
+                        abs(y - sy) < SNAKE_ICON_WIDTH):
+                    onSnake = True
                     break
-            # if it does not overlap with any snake segment, we can place the prey here
-            if not overlapWithSnake:
-                preyCoords = (
-                    x - halfPrey,
-                    y - halfPrey,
-                    x + halfPrey,
-                    y + halfPrey
-                )
-                self.preyCoordinates = preyCoords
-                self.queue.put({"prey": preyCoords})
-                break
+            if onSnake:
+                continue
+            break
+        preyCoords: tuple[int, int, int, int] = (
+            x - halfPrey, y - halfPrey,
+            x + halfPrey, y + halfPrey)
+        self.preyCoordinates = preyCoords
+        self.queue.put({"prey": preyCoords})
 
 
 if __name__ == "__main__":
@@ -335,14 +318,16 @@ if __name__ == "__main__":
 
     # start a thread with the main loop of the game
     threading.Thread(target=game.superloop, daemon=True).start()
-
+    # Keep pygame window running until the user closes it
     running = True
     while running:
+        # Retrieve and process all pending Pygame events
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
 
             elif event.type == pygame.KEYDOWN and game.gameNotOver:
+                # update the snake direction.
                 if event.key == pygame.K_LEFT:
                     game.whenAnArrowKeyIsPressed("Left")
                 elif event.key == pygame.K_RIGHT:
@@ -351,9 +336,11 @@ if __name__ == "__main__":
                     game.whenAnArrowKeyIsPressed("Up")
                 elif event.key == pygame.K_DOWN:
                     game.whenAnArrowKeyIsPressed("Down")
-
+        # update the snake direction.
         queueHandler.queueHandler()
+        # Draw the newest game state on the screen.
         gui.draw()
+        #60 frames per second
         gui.clock.tick(60)
-
+    # shut down pygame after the window is closed.
     pygame.quit()
