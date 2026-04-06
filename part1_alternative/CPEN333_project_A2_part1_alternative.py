@@ -202,8 +202,7 @@ class Game():
         preyCaptured: bool = (
             abs(headX - preyX) < (SNAKE_ICON_WIDTH + PREY_ICON_WIDTH) / 2 and
             abs(headY - preyY) < (SNAKE_ICON_WIDTH + PREY_ICON_WIDTH) / 2)
-        #if not eating, remove the tail first so that moving into
-        #the old tail position is not wrongly treated as a self-hit
+        #if not eating, remove the tail first so that moving into the old tail position is not wrongly treated as a self-hit
         if not preyCaptured:
             self.snakeCoordinates.pop(0)
         #now check game over against the correct snake body state
